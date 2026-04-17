@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Kanban Board estilo Trello integrado com Google Sheets via Apps Script" />
+  <title>KanbanFlow — Seu Quadro de Tarefas</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- ===== HEADER ===== -->
+  <header class="app-header" id="app-header">
+    <div class="header-logo">
+      <span class="logo-icon">⚡</span>
+      <span class="logo-text">KanbanFlow</span>
+    </div>
+    <div class="header-controls">
+      <span class="sync-status" id="sync-status" title="Status da sincronização">
+        <span class="sync-dot"></span>
+        <span class="sync-label">Conectando...</span>
+      </span>
+      <button class="btn btn-ghost" id="btn-refresh" title="Recarregar dados">
+        🔄 Atualizar
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== LOADING OVERLAY ===== -->
+  <div class="loading-overlay" id="loading-overlay" aria-live="polite" aria-label="Carregando dados">
+    <div class="loading-spinner"></div>
+    <p class="loading-text">Carregando quadro...</p>
+  </div>
+
+  <!-- ===== TOAST NOTIFICATION ===== -->
+  <div class="toast-container" id="toast-container" aria-live="assertive"></div>
+
+  <!-- ===== MAIN BOARD ===== -->
+  <main class="board-container" id="board-container">
+
+    <!-- COLUNA: TO DO -->
+    <section class="column" id="col-todo" data-status="To Do" aria-label="Coluna: A Fazer">
+      <div class="column-header">
+        <div class="column-title-group">
+          <span class="column-dot dot-todo"></span>
+          <h2 class="column-title">A Fazer</h2>
+          <span class="column-count badge" id="count-todo">0</span>
+        </div>
+        <button class="btn-add-card" id="btn-add-todo" data-column="To Do" title="Adicionar card" aria-label="Adicionar card em A Fazer">
+          + Adicionar
+        </button>
+      </div>
+      <div class="card-list" id="list-todo" data-status="To Do"
+           role="list" aria-label="Cards em A Fazer">
+        <!-- Cards renderizados pelo JS -->
+      </div>
+    </section>
+
+    <!-- COLUNA: IN PROGRESS -->
+    <section class="column" id="col-inprogress" data-status="In Progress" aria-label="Coluna: Em Progresso">
+      <div class="column-header">
+        <div class="column-title-group">
+          <span class="column-dot dot-inprogress"></span>
+          <h2 class="column-title">Em Progresso</h2>
+          <span class="column-count badge" id="count-inprogress">0</span>
+        </div>
+        <button class="btn-add-card" id="btn-add-inprogress" data-column="In Progress" title="Adicionar card" aria-label="Adicionar card em Em Progresso">
+          + Adicionar
+        </button>
+      </div>
+      <div class="card-list" id="list-inprogress" data-status="In Progress"
+           role="list" aria-label="Cards em Em Progresso">
+      </div>
+    </section>
+
+    <!-- COLUNA: DONE -->
+    <section class="column" id="col-done" data-status="Done" aria-label="Coluna: Concluído">
+      <div class="column-header">
+        <div class="column-title-group">
+          <span class="column-dot dot-done"></span>
+          <h2 class="column-title">Concluído</h2>
+          <span class="column-count badge" id="count-done">0</span>
+        </div>
+        <button class="btn-add-card" id="btn-add-done" data-column="Done" title="Adicionar card" aria-label="Adicionar card em Concluído">
+          + Adicionar
+        </button>
+      </div>
+      <div class="card-list" id="list-done" data-status="Done"
+           role="list" aria-label="Cards em Concluído">
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== MODAL: CRIAÇÃO / EDIÇÃO ===== -->
+  <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true"
+       aria-labelledby="modal-title" hidden>
+    <div class="modal" id="modal-card">
+
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-title">Novo Card</h3>
+        <button class="modal-close" id="modal-close" aria-label="Fechar modal">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Campo oculto para ID (edição) -->
+        <input type="hidden" id="card-id" />
+        <input type="hidden" id="card-initial-status" />
+
+        <div class="form-group">
+          <label for="card-titulo">Título <span class="required">*</span></label>
+          <input
+            type="text"
+            id="card-titulo"
+            class="form-input"
+            placeholder="Ex: Implementar autenticação JWT"
+            maxlength="120"
+            autocomplete="off"
+            required
+          />
+          <span class="char-count" id="titulo-char">0/120</span>
+        </div>
+
+        <div class="form-group">
+          <label for="card-descricao">Descrição</label>
+          <textarea
+            id="card-descricao"
+            class="form-textarea"
+            placeholder="Descreva os detalhes da tarefa..."
+            rows="4"
+            maxlength="500"
+          ></textarea>
+          <span class="char-count" id="desc-char">0/500</span>
+        </div>
+
+        <div class="form-group">
+          <label for="card-status">Status</label>
+          <select id="card-status" class="form-select">
+            <option value="To Do">📋 A Fazer</option>
+            <option value="In Progress">🔄 Em Progresso</option>
+            <option value="Done">✅ Concluído</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="btn-cancel-modal">Cancelar</button>
+        <div class="footer-right">
+          <!-- Botão deletar (aparece apenas na edição) -->
+          <button class="btn btn-danger" id="btn-delete-card" hidden>🗑️ Excluir</button>
+          <button class="btn btn-primary" id="btn-save-card">💾 Salvar</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
