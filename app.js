@@ -156,14 +156,15 @@ async function fetchWithRetry(url, options = {}, retries = CONFIG.MAX_RETRIES) {
   try {
     const response = await fetch(url, options);
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      const errorBody = await response.text();
+      throw new Error(`HTTP ${response.status}: ${response.statusText}. Resposta do servidor: ${errorBody.substring(0, 200)}...`);
     }
     const text = await response.text();
-    // Apps Script às vezes retorna JSONP ou texto simples; tenta parsear
     try {
       return JSON.parse(text);
-    } catch {
-      return { success: true, raw: text };
+    } catch (e) {
+      // Se o parse do JSON falhar, a resposta do Apps Script provavelmente é uma página de erro HTML.
+      throw new Error(`A resposta do servidor não é um JSON válido. Início da resposta: ${text.substring(0, 200)}...`);
     }
   } catch (err) {
     if (retries > 0) {
