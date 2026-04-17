@@ -20,7 +20,7 @@
 /** ID da sua planilha do Google Sheets.
  *  Extraia da URL: docs.google.com/spreadsheets/d/<SPREADSHEET_ID>/edit
  */
-var SPREADSHEET_ID = 'https://docs.google.com/spreadsheets/d/1xPvuPvNo9GtWspd2lTWlZsKlbJ7H30mE_DhsX81b7Fk/edit?gid=0#gid=0';
+var SPREADSHEET_ID = '1xPvuPvNo9GtWspd2lTWlZsKlbJ7H30mE_DhsX81b7Fk';
 
 /** Nome da aba que contém os dados */
 var SHEET_NAME = 'Kanban';
